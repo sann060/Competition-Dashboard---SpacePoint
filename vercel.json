@@ -1,7 +1,10 @@
 {
   "version": 2,
   "builds": [
-    { "src": "main.py", "use": "@vercel/python" }
+    {
+      "src": "main.py",
+      "use": "@vercel/python"
+    }
   ],
   "routes": [
     { "src": "/teams(.*)", "destination": "main.py" },
@@ -9,6 +12,7 @@
     { "src": "/register(.*)", "destination": "main.py" },
     { "src": "/submit(.*)", "destination": "main.py" },
     { "src": "/judge/(.*)", "destination": "main.py" },
-    { "src": "/(.*)", "destination": "/index.html" }
+    { "src": "/(.*\\.(html|css|js))", "destination": "/$1" },
+    { "src": "/", "destination": "/index.html" }
   ]
 }
