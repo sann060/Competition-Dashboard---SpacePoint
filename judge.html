@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpacePoint | Mission Control (Admin)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CORE THEME */
+        :root {
+            --bg-dark: #170f2b; --card-bg: rgba(255, 255, 255, 0.035);
+            --card-bg-2: rgba(255, 255, 255, 0.05); --border-subtle: rgba(255, 255, 255, 0.09);
+            --border-hover: rgba(255, 255, 255, 0.22); --text-main: #f4f2fb;
+            --text-muted: #b3aecb; --purple: #8b5cf6; --pink: #ec4899;
+            --teal: #2dd4bf; --error: #ef4444; --font-ui: 'Outfit', sans-serif;
+            --font-mono: 'Share Tech Mono', monospace;
+        }
+
+        body { font-family: var(--font-ui); background-color: var(--bg-dark); color: var(--text-main); margin: 0; padding: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; padding: 24px 40px; border-bottom: 1px solid var(--border-subtle); }
+        .logo-gradient { background: linear-gradient(90deg, var(--purple), var(--pink)); -webkit-background-clip: text; color: transparent; font-weight: 800; font-size: 1.3rem; }
+        .main-content { padding: 40px; max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+        .page { display: none; } .page.active { display: block; }
+        .content-card { background-color: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 24px; padding: 40px; margin-bottom: 30px; }
+        h2 { margin-top: 0; font-size: 1.8rem; font-weight: 700; }
+        
+        input, select {
+            width: 100%; background: var(--card-bg-2); border: 1px solid var(--border-subtle);
+            color: var(--text-main); padding: 12px 14px; border-radius: 12px; margin-bottom: 15px;
+            font-family: var(--font-ui); box-sizing: border-box; outline: none;
+        }
+        input:focus, select:focus { border-color: var(--purple); }
+        
+        select {
+            appearance: none; cursor: pointer;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23847da3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+            background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+        }
+        select option { background-color: #1c152e; color: var(--text-main); }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, var(--purple), var(--pink)); color: white;
+            border: none; padding: 12px 24px; border-radius: 999px; cursor: pointer;
+            font-weight: 600; font-family: var(--font-ui); transition: 0.2s;
+        }
+        .btn-primary:hover { transform: scale(1.02); }
+
+        .btn-secondary {
+            background: transparent; border: 1px dashed var(--border-hover); color: var(--text-muted);
+            padding: 8px 16px; border-radius: 12px; cursor: pointer; font-family: var(--font-ui); font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        .btn-secondary:hover { color: var(--text-main); border-color: var(--teal); background: rgba(45, 212, 191, 0.05); }
+        
+        .btn-publish {
+            background: rgba(45, 212, 191, 0.1); border: 1px solid var(--teal); color: var(--teal);
+            padding: 8px 16px; border-radius: 12px; cursor: pointer; font-family: var(--font-ui); font-weight: 600; font-size: 0.85rem; transition: 0.2s;
+        }
+        .btn-publish:hover { background: var(--teal); color: var(--bg-dark); }
+
+        .tab-btn {
+            background: transparent; border: 1px dashed var(--border-hover); color: var(--text-muted);
+            padding: 12px 20px; border-radius: 12px; cursor: pointer; font-family: var(--font-ui); font-size: 0.95rem;
+            transition: 0.2s; width: 100%; font-weight: 500;
+        }
+        .tab-btn.active { color: var(--text-main); border-color: var(--purple); background: rgba(139, 92, 246, 0.08); border-style: solid; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: left; padding: 16px; border-bottom: 1px solid var(--border-subtle); }
+        th { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .label-sm { font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 6px; }
+
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 100;
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: var(--bg-dark); border: 1px solid var(--border-hover);
+            border-radius: 24px; padding: 40px; width: 90%; max-width: 600px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-nav">
+        <div class="logo-gradient">SpacePoint | Mission Control</div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div id="admin-name" style="color: var(--text-muted); font-size: 0.9rem;"></div>
+            <button id="sign-out-btn" class="btn-secondary" style="display: none; padding: 6px 16px; margin: 0;" onclick="signOut()">Sign Out</button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <section id="auth-view" class="page active">
+            <div class="content-card" style="max-width: 450px; margin: 60px auto; padding: 40px;">
+                
+                <div class="grid-2" style="gap: 10px; margin-bottom: 30px;">
+                    <button id="tab-login" class="tab-btn active" onclick="toggleAuthMode('login')">Login</button>
+                    <button id="tab-register" class="tab-btn" onclick="toggleAuthMode('register')">Register</button>
+                </div>
+
+                <!-- LOGIN FORM -->
+                <div id="form-login" style="text-align: center;">
+                    <h2>Admin Access</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 30px;">Authorized personnel only.</p>
+                    <form id="adminLoginForm">
+                        <input type="text" id="admin-user" placeholder="Admin Username" required>
+                        <input type="password" id="admin-pass" placeholder="Password" required>
+                        <div id="login-error" style="color: var(--error); display: none; margin-bottom: 15px; font-size: 0.9rem;">Invalid credentials.</div>
+                        <button type="submit" class="btn-primary" style="width: 100%;">Establish Secure Uplink</button>
+                    </form>
+                </div>
+
+                <!-- REGISTRATION FORM -->
+                <div id="form-register" style="text-align: center; display: none;">
+                    <h2>Judge Registration</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 30px;">Create a new administrative profile.</p>
+                    <form id="adminRegisterForm">
+                        <input type="text" id="reg-name" placeholder="Full Name (e.g. Dr. Emily Chen)" required>
+                        <select id="reg-role" required>
+                            <option value="" disabled selected>Select Authorization Level...</option>
+                            <option value="Standard">Standard Judge (Evaluation Only)</option>
+                            <option value="Lead">Lead Judge (Deliberation & Publishing)</option>
+                        </select>
+                        <input type="text" id="reg-user" placeholder="Desired Username" required>
+                        <input type="password" id="reg-pass" placeholder="Secure Password" required>
+                        <div id="reg-error" style="color: var(--error); display: none; margin-bottom: 15px; font-size: 0.9rem;">Username already exists.</div>
+                        <button type="submit" class="btn-primary" style="width: 100%;">Register Profile</button>
+                    </form>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="dashboard-view" class="page">
+            <div class="grid-2" id="standard-grid">
+                
+                <div class="content-card" style="padding: 30px;">
+                    <h2>Active Squadrons</h2>
+                    <table>
+                        <thead><tr><th>Team Name</th><th>Submission</th><th>Action</th></tr></thead>
+                        <tbody id="teams-table-body"></tbody>
+                    </table>
+                </div>
+
+                <!-- STANDARD JUDGE PANEL -->
+                <div class="content-card" id="standard-judge-panel" style="padding: 30px; display: none;">
+                    <h2>Evaluation Terminal</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 20px;">Assign private scores for each specific payload vector.</p>
+                    
+                    <form id="gradingForm">
+                        <label class="label-sm">Target Team Username</label>
+                        <select id="grade-team-username" required></select>
+
+                        <div class="grid-3" style="margin-bottom: 20px;">
+                            <div><label class="label-sm">Problem Relevance</label><input type="number" id="s-rel" min="0" max="10" placeholder="/10" required></div>
+                            <div><label class="label-sm">Tech Feasibility</label><input type="number" id="s-fea" min="0" max="10" placeholder="/10" required></div>
+                            <div><label class="label-sm">Innovation Vector</label><input type="number" id="s-inn" min="0" max="10" placeholder="/10" required></div>
+                            <div><label class="label-sm">Data & Logic</label><input type="number" id="s-log" min="0" max="10" placeholder="/10" required></div>
+                            <div><label class="label-sm">Execution & CAD</label><input type="number" id="s-cad" min="0" max="10" placeholder="/10" required></div>
+                            <div><label class="label-sm">Presentation</label><input type="number" id="s-pre" min="0" max="10" placeholder="/10" required></div>
+                        </div>
+
+                        <div id="grade-error" style="color: var(--error); display: none; margin-bottom: 15px; font-size: 0.9rem;"></div>
+                        <div id="grade-success" style="color: var(--teal); display: none; margin-bottom: 15px; font-size: 0.9rem;">Telemetry updated successfully!</div>
+                        <button type="submit" class="btn-primary" style="width: 100%;">Transmit Private Evaluation</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- LEAD JUDGE DELIBERATION PANEL -->
+            <div class="content-card" id="lead-judge-panel" style="display: none; margin-top: 0;">
+                <h2>Deliberation Console</h2>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">Review aggregated judge averages and lock in final published awards.</p>
+                
+                <table style="font-size: 0.9rem;">
+                    <thead>
+                        <tr>
+                            <th>Team</th>
+                            <th>Reviews</th>
+                            <th>Total Avg</th>
+                            <th>Final Flight Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deliberation-table-body"></tbody>
+                </table>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- DETAILS MODAL -->
+    <div id="details-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 id="modal-team-name">Team Name</h2>
+            <div class="grid-2" style="margin-bottom: 20px;">
+                <div><span class="label-sm">Institution</span><div id="modal-school" style="color: var(--text-main); font-weight: 500;">...</div></div>
+                <div><span class="label-sm">Mission Theme</span><div id="modal-theme" style="color: var(--text-main); font-weight: 500;">...</div></div>
+            </div>
+            
+            <h3 style="font-size: 1.1rem; margin-top: 30px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px;">Mission Documents</h3>
+            <div id="modal-docs" style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;">
+                No telemetry or schematics uploaded yet.
+            </div>
+            
+            <div style="text-align: right; margin-top: 30px;">
+                <button class="btn-secondary" onclick="closeModal()">Close Panel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        let activeJudge = null; 
+        let deliberationMemory = []; // Global memory array for lead deliberation data
+
+        // --- AUTHENTICATION TOGGLE ---
+        function toggleAuthMode(mode) {
+            document.getElementById('tab-login').classList.remove('active');
+            document.getElementById('tab-register').classList.remove('active');
+            document.getElementById('form-login').style.display = 'none';
+            document.getElementById('form-register').style.display = 'none';
+
+            document.getElementById(`tab-${mode}`).classList.add('active');
+            document.getElementById(`form-${mode}`).style.display = 'block';
+        }
+
+        // --- REGISTRATION LOGIC ---
+        document.getElementById('adminRegisterForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalText = btn.innerText;
+            const errorMsg = document.getElementById('reg-error');
+
+            const payload = {
+                name: document.getElementById('reg-name').value,
+                role: document.getElementById('reg-role').value,
+                username: document.getElementById('reg-user').value,
+                password: document.getElementById('reg-pass').value
+            };
+
+            try {
+                btn.innerText = "Registering...";
+                const response = await fetch(`${API_URL}/judge/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    errorMsg.style.display = 'none';
+                    btn.innerText = "Profile Created ✓";
+                    btn.style.background = "linear-gradient(90deg, #2dd4bf, #22c1a8)";
+                    
+                    setTimeout(() => { 
+                        btn.innerText = originalText;
+                        btn.style.background = "";
+                        e.target.reset();
+                        toggleAuthMode('login'); 
+                    }, 1500);
+                } else {
+                    const errData = await response.json();
+                    errorMsg.innerText = errData.detail || "Registration failed.";
+                    errorMsg.style.display = 'block';
+                    btn.innerText = originalText;
+                }
+            } catch (err) {
+                console.error("Registration failed", err);
+                btn.innerText = originalText;
+            }
+        });
+
+        // --- LOGIN LOGIC ---
+        document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = document.getElementById('admin-user').value;
+            const pass = document.getElementById('admin-pass').value;
+            const errorMsg = document.getElementById('login-error');
+
+            try {
+                const response = await fetch(`${API_URL}/judge/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: user, password: pass })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    activeJudge = data; 
+                    
+                    document.getElementById('admin-name').innerText = `Logged in as: ${data.judge_name} (${data.role})`;
+                    document.getElementById('sign-out-btn').style.display = 'block'; 
+                    
+                    document.getElementById('auth-view').classList.remove('active');
+                    document.getElementById('dashboard-view').classList.add('active');
+                    errorMsg.style.display = 'none';
+                    
+                    fetchTeamsForViewing(); 
+                    if (data.role === 'Lead') {
+                        document.getElementById('standard-grid').style.gridTemplateColumns = "1fr"; 
+                        document.getElementById('lead-judge-panel').style.display = 'block';
+                        fetchDeliberationData();
+                    } else {
+                        document.getElementById('standard-judge-panel').style.display = 'block';
+                    }
+
+                } else {
+                    errorMsg.style.display = 'block';
+                }
+            } catch (err) {
+                console.error("Connection failed", err);
+            }
+        });
+
+        async function fetchTeamsForViewing() {
+            try {
+                const response = await fetch(`${API_URL}/teams`);
+                if (response.ok) {
+                    const teams = await response.json();
+                    const tableBody = document.getElementById('teams-table-body');
+                    const selectDropdown = document.getElementById('grade-team-username');
+                    
+                    tableBody.innerHTML = '';
+                    selectDropdown.innerHTML = '<option value="" disabled selected>Select a team to evaluate...</option>';
+
+                    teams.forEach(team => {
+                        const statusDisplay = team.has_submitted ? '<span style="color:#2dd4bf;">Data Received</span>' : '<span style="color:#b3aecb;">Awaiting Data</span>';
+                        
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td><strong>${team.team_name}</strong><br><span style="font-size:0.7rem; color:#847da3;">${team.username}</span></td>
+                            <td>${statusDisplay}</td>
+                            <td><button class="btn-secondary" onclick="viewTeamDetails('${team.username}')">View Submissions</button></td>
+                        `;
+                        tableBody.appendChild(row);
+
+                        if (team.has_submitted) {
+                            const option = document.createElement('option');
+                            option.value = team.username;
+                            option.innerText = `${team.team_name} (${team.username})`;
+                            selectDropdown.appendChild(option);
+                        }
+                    });
+                }
+            } catch (err) { console.error("Failed to fetch teams", err); }
+        }
+
+        // --- AUTO-POPULATE PREVIOUS SCORES ---
+        document.getElementById('grade-team-username').addEventListener('change', async (e) => {
+            const teamUser = e.target.value;
+            if (!teamUser || !activeJudge) return;
+
+            const fields = ['s-rel', 's-fea', 's-inn', 's-log', 's-cad', 's-pre'];
+            fields.forEach(f => document.getElementById(f).value = '');
+
+            try {
+                const response = await fetch(`${API_URL}/judge/evaluation/${teamUser}/${activeJudge.judge_username}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    if (data && data.s_relevance !== undefined) {
+                        document.getElementById('s-rel').value = data.s_relevance;
+                        document.getElementById('s-fea').value = data.s_feasibility;
+                        document.getElementById('s-inn').value = data.s_innovation;
+                        document.getElementById('s-log').value = data.s_logic;
+                        document.getElementById('s-cad').value = data.s_cad;
+                        document.getElementById('s-pre').value = data.s_presentation;
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to fetch past evaluation", err);
+            }
+        });
+
+        // --- STANDARD JUDGE LOGIC ---
+        document.getElementById('gradingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const successMsg = document.getElementById('grade-success');
+            const errorMsg = document.getElementById('grade-error');
+
+            const payload = {
+                team_username: document.getElementById('grade-team-username').value,
+                judge_username: activeJudge.judge_username, 
+                s_relevance: parseInt(document.getElementById('s-rel').value),
+                s_feasibility: parseInt(document.getElementById('s-fea').value),
+                s_innovation: parseInt(document.getElementById('s-inn').value),
+                s_logic: parseInt(document.getElementById('s-log').value),
+                s_cad: parseInt(document.getElementById('s-cad').value),
+                s_presentation: parseInt(document.getElementById('s-pre').value)
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/judge/grade`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    errorMsg.style.display = 'none';
+                    successMsg.style.display = 'block';
+                    document.getElementById('gradingForm').reset();
+                    setTimeout(() => { successMsg.style.display = 'none'; }, 3000);
+                } else {
+                    const errData = await response.json();
+                    errorMsg.innerText = errData.detail || "Submission failed.";
+                    errorMsg.style.display = 'block';
+                }
+            } catch (err) { console.error("Grading failed", err); }
+        });
+
+        // --- LEAD JUDGE LOGIC ---
+        async function fetchDeliberationData() {
+            try {
+                const response = await fetch(`${API_URL}/judge/deliberation`);
+                if (response.ok) {
+                    deliberationMemory = await response.json(); 
+                    const tableBody = document.getElementById('deliberation-table-body');
+                    tableBody.innerHTML = '';
+
+                    deliberationMemory.forEach(team => {
+                        const totalAvg = team.evaluations_count > 0 ? (team.avg_rel + team.avg_fea + team.avg_inn + team.avg_log + team.avg_cad + team.avg_pre) : 0;
+                        
+                        let actionHTML = '';
+                        if (team.is_published) {
+                            actionHTML = `
+                                <span style="color: var(--teal); font-weight: bold; margin-right: 15px;">Locked & Published ✓</span>
+                                <button class="btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="unlockScores('${team.username}')">Unlock 🔓</button>
+                            `;
+                        } else if (team.evaluations_count > 0) {
+                            actionHTML = `
+                                <select id="status-${team.username}" style="margin-bottom:0; padding: 6px; font-size: 0.8rem; width: 140px; display: inline-block; margin-right: 10px;">
+                                    <option value="Participant">Participant</option>
+                                    <option value="Finalist">Finalist Honors</option>
+                                    <option value="Winner">Winner</option>
+                                </select>
+                                <button class="btn-publish" onclick="publishScores('${team.username}')">Publish Result</button>
+                            `;
+                        } else {
+                            actionHTML = `<span style="color: var(--text-faint);">Awaiting standard evaluations...</span>`;
+                        }
+
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td><strong>${team.team_name}</strong><br><span style="font-size:0.7rem; color:#847da3;">${team.username}</span></td>
+                            <td style="font-family: var(--font-mono);">${team.evaluations_count} Judge(s)</td>
+                            <td style="font-weight: 700; color: ${totalAvg > 0 ? 'var(--text-main)' : 'var(--text-faint)'};">${totalAvg} / 60</td>
+                            <td>${actionHTML}</td>
+                        `;
+                        tableBody.appendChild(row);
+                    });
+                }
+            } catch (err) { console.error("Failed to fetch deliberation data", err); }
+        }
+
+        async function publishScores(username) {
+            const teamData = deliberationMemory.find(t => t.username === username);
+            
+            if(!confirm(`Are you sure you want to permanently lock and publish the final score for ${teamData.team_name}?`)) return;
+
+            const selectedStatus = document.getElementById(`status-${teamData.username}`).value;
+
+            const payload = {
+                team_username: teamData.username,
+                s_relevance: teamData.avg_rel,
+                s_feasibility: teamData.avg_fea,
+                s_innovation: teamData.avg_inn,
+                s_logic: teamData.avg_log,
+                s_cad: teamData.avg_cad,
+                s_presentation: teamData.avg_pre,
+                status: selectedStatus
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/judge/publish`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    fetchDeliberationData(); 
+                }
+            } catch (err) { console.error("Publishing failed", err); }
+        }
+
+        async function unlockScores(username) {
+            const teamData = deliberationMemory.find(t => t.username === username);
+            
+            if(!confirm(`Are you sure you want to unlock ${teamData.team_name}? This will instantly hide their scores and certificates from the student dashboard until you publish again.`)) return;
+
+            try {
+                const response = await fetch(`${API_URL}/judge/unlock`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ team_username: username })
+                });
+
+                if (response.ok) {
+                    fetchDeliberationData(); 
+                }
+            } catch (err) { console.error("Unlocking failed", err); }
+        }
+
+        // --- MODAL & SESSION FUNCTIONS ---
+        async function viewTeamDetails(username) {
+            document.getElementById('details-modal').style.display = 'flex';
+            document.getElementById('modal-team-name').innerText = "Loading data...";
+
+            try {
+                const response = await fetch(`${API_URL}/judge/team/${username}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    document.getElementById('modal-team-name').innerText = data.team.team_name;
+                    document.getElementById('modal-school').innerText = data.team.school;
+                    
+                    let themeDisplay = data.team.mission_theme;
+                    if (themeDisplay === "eo") themeDisplay = "Earth Observation";
+                    if (themeDisplay === "deep") themeDisplay = "Deep Space";
+                    document.getElementById('modal-theme').innerText = themeDisplay;
+
+                    const docsContainer = document.getElementById('modal-docs');
+                    if (data.submission) {
+                        docsContainer.innerHTML = `
+                            <div style="margin-bottom: 10px;"><strong>Dashboard/Drive Link:</strong> <a href="${data.submission.dashboard_url}" target="_blank" style="color: var(--teal); text-decoration: none;">Launch External Link ↗</a></div>
+                            <div style="margin-bottom: 10px;"><strong>Transmission Date:</strong> ${new Date(data.submission.submitted_at).toLocaleString()}</div>
+                        `;
+                    } else {
+                        docsContainer.innerHTML = "No telemetry or schematics uploaded yet.";
+                    }
+                }
+            } catch (err) { console.error("Failed to fetch team details", err); }
+        }
+
+        function closeModal() { 
+            document.getElementById('details-modal').style.display = 'none'; 
+        }
+
+        function signOut() {
+            activeJudge = null;
+            location.reload(); 
+        }
+    </script>
+</body>
+</html>
